@@ -11,6 +11,14 @@
 //! `run` inherits the parent's stdio, which is what a compose `up` needs: an operator watching
 //! the terminal sees the build. `capture` takes both pipes and a budget, which is what a probe
 //! needs: `docker inspect` answered inside a second, or the answer is that docker is slow.
+//!
+//! ## No-shell invariant
+//!
+//! Non-test callers never invoke a shell (`/bin/sh`, `/bin/bash`, `/usr/bin/env`, `-c`); they
+//! pass an executable and its `argv` slice directly so arguments are never re-parsed by a shell.
+//! Any intentional shell path in `crates/*/src/**/*.rs` (including tests) must use a
+//! compile-time literal snippet with positional arguments (`$1`, `"$@"`) and carry an inline
+//! `// shell-allowed: <reason>` marker enforced by CI.
 
 use std::process::Stdio;
 use std::time::Duration;
@@ -321,7 +329,10 @@ mod tests {
     async fn a_slow_child_times_out() {
         let started = std::time::Instant::now();
         let captured = capture(
-            &argv("/bin/sh", &["-c", "exec sleep 30"]),
+            &argv(
+                "/bin/sh", // shell-allowed: test timeout kills shell child
+                &["-c", "exec sleep 30"],
+            ),
             Some(Duration::from_millis(150)),
         )
         .await;
@@ -337,7 +348,10 @@ mod tests {
         // The environment the caller adds reaches the child: the shell answers 0 only when it
         // finds the variable it was handed.
         let code = run(
-            &argv("/bin/sh", &["-c", "env | grep -q '^NOSTREAM_PROBE=yes$'"]),
+            &argv(
+                "/bin/sh", // shell-allowed: test env reaches child shell
+                &["-c", "env | grep -q '^NOSTREAM_PROBE=yes$'"],
+            ),
             &[("NOSTREAM_PROBE", "yes".to_owned())],
         )
         .await
@@ -345,7 +359,10 @@ mod tests {
         assert_eq!(code, 0, "the added environment reaches the child");
 
         let captured = capture(
-            &argv("/bin/sh", &["-c", "printf '%s\\n' \"$@\"", "sh", "two"]),
+            &argv(
+                "/bin/sh", // shell-allowed: test argv reaches child shell
+                &["-c", "printf '%s\\n' \"$@\"", "sh", "two"],
+            ),
             None,
         )
         .await;

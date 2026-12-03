@@ -59,6 +59,7 @@ jobs:
               - 'scripts/rust.sh'
               - 'fuzz/**'
               - '.github/workflows/checks.yml'
+              - '.github/scripts/check-shell-eval.sh'
 
   commit-lint:
     name: Lint commits
@@ -87,6 +88,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.4.0
+      - name: Check shell and eval policy
+        run: bash .github/scripts/check-shell-eval.sh
       - uses: pnpm/action-setup@v4.3.0
       - uses: actions/setup-node@v4.4.0
         with:
@@ -256,6 +259,8 @@ jobs:
         uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
+      - name: Check shell and eval policy
+        run: bash .github/scripts/check-shell-eval.sh
       # rust-toolchain.toml is read automatically by the action's discovery (no toolchain-file
       # input exists; passing one only warns). Both actions are SHA-pinned per the house
       # convention the docker/* actions below already follow.
