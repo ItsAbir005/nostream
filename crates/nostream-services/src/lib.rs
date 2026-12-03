@@ -20,6 +20,17 @@
 //!   CLI's own command logic stays in `nostream-cli`; this crate only starts the child
 //!   (ADR 0015, D11)
 //!
+//! ## Command & evaluation invariant
+//!
+//! Non-test code never invokes a shell (`/bin/sh`, `/bin/bash`, `/usr/bin/env sh`, or `-c`):
+//! programs are spawned as `argv` through `Command::new(program).args([...])` so no argument can
+//! be reinterpreted as shell syntax. Where a shell is genuinely required (such as tests), the
+//! snippet is a compile-time literal, values arrive via positional parameters (`$1`, `"$@"`),
+//! never `format!`-ed into the snippet, and the shell-path line carries
+//! `// shell-allowed: <reason>`. The same rule applies to dynamic evaluation (`eval` /
+//! `new Function` in TypeScript marked with `// eval-allowed: <reason>`) and SQL (parameter
+//! bindings or literals only, never string interpolation).
+//!
 //! **Implemented here:** the spawn seam the operator CLI and the compose paths drive
 //! (`process`), the supervisor (`scheduler`) and its two workers (`workers`), the
 //! payments trait with all seven processors and the invoice lifecycle (`payments`,

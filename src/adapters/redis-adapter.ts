@@ -149,7 +149,7 @@ export class RedisAdapter implements ICacheAdapter {
     return candidate.code === 'NOSCRIPT' || (candidate.message?.includes('NOSCRIPT') ?? false)
   }
 
-  public async eval(script: string, keys: string[], args: string[]): Promise<unknown> {
+  public async eval(script: string, keys: string[], args: string[]): Promise<unknown> { // eval-allowed: Redis Lua eval
     await this.connection
 
     const runEvalSha = async (): Promise<unknown> => {

@@ -51,5 +51,5 @@ export interface ICacheAdapter {
   addToSet(key: string, members: string[]): Promise<number>
   getSetMembers(key: string): Promise<string[]>
 
-  eval(script: string, keys: string[], args: string[]): Promise<unknown>
+  eval(script: string, keys: string[], args: string[]): Promise<unknown> // eval-allowed: Redis Lua eval method
 }
